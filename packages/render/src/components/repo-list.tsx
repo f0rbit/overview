@@ -2,11 +2,13 @@ import { useKeyboard } from "@opentui/solid";
 import type { RepoNode } from "@overview/core";
 import { For, createEffect, createMemo, createSignal } from "solid-js";
 import { theme } from "../theme";
-import { StatusBadge } from "./status-badge";
+import { StatusBadge, badgeWidth } from "./status-badge";
 
 interface RepoListProps {
 	repos: RepoNode[];
 	focused: boolean;
+	/** Inner content width of the list panel, in cells (excludes border). */
+	width: number;
 	onSelect: (node: RepoNode) => void;
 }
 
@@ -34,6 +36,14 @@ function icon(node: RepoNode): string {
 	if (node.type === "directory") return node.expanded ? "▾ " : "▸ ";
 	if (node.type === "worktree") return "⊞ ";
 	return "  ";
+}
+
+/** Truncate to `max` cells, appending an ellipsis when clipped. */
+export function truncate(s: string, max: number): string {
+	if (max <= 0) return "";
+	if (s.length <= max) return s;
+	if (max === 1) return "…";
+	return `${s.slice(0, max - 1)}…`;
 }
 
 export function RepoList(props: RepoListProps) {
@@ -106,11 +116,14 @@ export function RepoList(props: RepoListProps) {
 					const indent = "  ".repeat(entry.depth);
 					const conn = connector(entry.is_last);
 					const prefix = icon(entry.node);
-					const label = `${indent}${conn} ${prefix}${entry.node.name}`;
+					const rawLabel = `${indent}${conn} ${prefix}${entry.node.name}`;
+					// Reserve room for the status badge (+1 gap); truncate the rest with an ellipsis
+					// so an over-wide name never collapses the text box to zero and renders nothing.
+					const label = () => truncate(rawLabel, props.width - badgeWidth(entry.node.status) - 1);
 
 					return (
 						<box flexDirection="row" width="100%" height={1} backgroundColor={selected() ? theme.selection : undefined}>
-							<text fg={selected() ? theme.fg : theme.fg_dark} content={label} />
+							<text fg={selected() ? theme.fg : theme.fg_dark} content={label()} flexShrink={0} />
 							<box flexGrow={1} />
 							<StatusBadge status={entry.node.status} />
 						</box>

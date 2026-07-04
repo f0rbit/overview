@@ -499,7 +499,12 @@ export function MainScreen(props: MainScreenProps) {
 					borderStyle="rounded"
 					borderColor={focusPanel() === "list" ? theme.border_highlight : theme.border}
 				>
-					<RepoList repos={processedRepos()} focused={focusPanel() === "list"} onSelect={handleSelect} />
+					<RepoList
+						repos={processedRepos()}
+						focused={focusPanel() === "list"}
+						width={leftWidth() - 2}
+						onSelect={handleSelect}
+					/>
 				</box>
 
 				{/* Right panels */}

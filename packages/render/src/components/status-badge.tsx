@@ -53,12 +53,18 @@ function buildBadgeParts(status: RepoStatus): BadgePart[] {
 	return parts;
 }
 
+function partsFor(status: RepoStatus | null): BadgePart[] {
+	if (!status) return [{ text: "…", color: theme.fg_dim }];
+	return buildBadgeParts(status);
+}
+
+/** Display width (in cells) of the rendered badge, used for label truncation. */
+export function badgeWidth(status: RepoStatus | null): number {
+	return partsFor(status).reduce((n, p) => n + p.text.length, 0);
+}
+
 export function StatusBadge(props: StatusBadgeProps) {
-	const parts = () => {
-		const s = props.status;
-		if (!s) return [{ text: "…", color: theme.fg_dim }] as BadgePart[];
-		return buildBadgeParts(s);
-	};
+	const parts = () => partsFor(props.status);
 
 	return (
 		<box flexDirection="row">
