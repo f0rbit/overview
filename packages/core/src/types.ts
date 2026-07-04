@@ -170,7 +170,6 @@ export interface AIProviderConfig {
 
 // Config
 export interface OverviewConfig {
-	scan_dirs: string[];
 	depth: number;
 	refresh_interval: number;
 	layout: {
@@ -192,7 +191,6 @@ export interface OverviewConfig {
 // Default config factory
 export function defaultConfig(): OverviewConfig {
 	return {
-		scan_dirs: ["~/dev"],
 		depth: 3,
 		refresh_interval: 30,
 		layout: {

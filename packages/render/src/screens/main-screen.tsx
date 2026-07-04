@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/solid";
 import type { GitGraphOutput, HealthStatus, OverviewConfig, RepoNode, WidgetConfig } from "@overview/core";
 import {
@@ -31,6 +32,13 @@ import { theme } from "../theme";
 
 interface MainScreenProps {
 	config: OverviewConfig;
+	scanRoot: string;
+}
+
+function displayPath(p: string): string {
+	const home = homedir();
+	if (p === home) return "~";
+	return p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p;
 }
 
 function countNodes(nodes: RepoNode[]): number {
@@ -263,7 +271,7 @@ export function MainScreen(props: MainScreenProps) {
 	const watcher = createRepoWatcher({
 		debounce_ms: 500,
 		on_change: (repoPath) => {
-			const root = props.config.scan_dirs[0];
+			const root = props.scanRoot;
 			if (!root) return;
 			collectStatus(repoPath, root).then((result) => {
 				if (result.ok) {
@@ -276,15 +284,13 @@ export function MainScreen(props: MainScreenProps) {
 
 	async function performScan() {
 		setScanning(true);
-		for (const dir of props.config.scan_dirs) {
-			const result = await scanAndCollect(dir, {
-				depth: props.config.depth,
-				ignore: props.config.ignore,
-			});
-			if (result.ok) {
-				setRepos(result.value);
-				watcher.watch(collectRepoPaths(result.value));
-			}
+		const result = await scanAndCollect(props.scanRoot, {
+			depth: props.config.depth,
+			ignore: props.config.ignore,
+		});
+		if (result.ok) {
+			setRepos(result.value);
+			watcher.watch(collectRepoPaths(result.value));
 		}
 		setScanning(false);
 	}
@@ -478,7 +484,7 @@ export function MainScreen(props: MainScreenProps) {
 			<box height={1} width="100%" backgroundColor={theme.bg_dark} paddingLeft={1}>
 				<text fg={theme.blue}>overview</text>
 				<box flexGrow={1} />
-				<text fg={theme.fg_dim} content={`${props.config.scan_dirs[0]} — ${repoCount()} repos`} />
+				<text fg={theme.fg_dim} content={`${displayPath(props.scanRoot)} — ${repoCount()} repos`} />
 				<Show when={scanning()}>
 					<text fg={theme.yellow}> scanning...</text>
 				</Show>

@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { type DeepPartial, type Result, err, merge_deep, ok } from "@f0rbit/corpus";
 import { type OverviewConfig, defaultConfig } from "@overview/core";
 
@@ -13,11 +13,6 @@ const CONFIG_PATH = join(CONFIG_DIR, "config.json");
 
 const expandTilde = (p: string): string => (p.startsWith("~/") ? join(homedir(), p.slice(2)) : p);
 
-const expandPaths = (config: OverviewConfig): OverviewConfig => ({
-	...config,
-	scan_dirs: config.scan_dirs.map(expandTilde),
-});
-
 const isEnoent = (e: unknown): boolean =>
 	e instanceof Error && "code" in e && (e as NodeJS.ErrnoException).code === "ENOENT";
 
@@ -26,7 +21,7 @@ export async function loadConfig(): Promise<Result<OverviewConfig, ConfigError>>
 	try {
 		raw = await readFile(CONFIG_PATH, "utf-8");
 	} catch (e) {
-		if (isEnoent(e)) return ok(expandPaths(defaultConfig()));
+		if (isEnoent(e)) return ok(defaultConfig());
 		return err({ kind: "parse_error", path: CONFIG_PATH, cause: String(e) });
 	}
 
@@ -36,7 +31,7 @@ export async function loadConfig(): Promise<Result<OverviewConfig, ConfigError>>
 			defaultConfig() as unknown as Record<string, unknown>,
 			parsed as unknown as Record<string, unknown>,
 		) as unknown as OverviewConfig;
-		return ok(expandPaths(merged));
+		return ok(merged);
 	} catch (e) {
 		return err({ kind: "parse_error", path: CONFIG_PATH, cause: `Invalid JSON: ${e}` });
 	}
@@ -90,10 +85,18 @@ export function parseCliArgs(argv: string[]): CliArgs {
 export function mergeCliArgs(config: OverviewConfig, args: CliArgs): OverviewConfig {
 	const result = { ...config };
 
-	if (args.dir !== undefined) result.scan_dirs = [expandTilde(args.dir)];
 	if (args.depth !== undefined) result.depth = args.depth;
 	if (args.sort !== undefined) result.sort = args.sort;
 	if (args.filter !== undefined) result.filter = args.filter;
 
 	return result;
+}
+
+/**
+ * Resolve the directory to scan. Defaults to the current working directory;
+ * `--dir X` overrides it (with `~` expansion and resolution to an absolute path).
+ */
+export function resolveScanRoot(args: CliArgs): string {
+	if (args.dir !== undefined) return resolve(expandTilde(args.dir));
+	return process.cwd();
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { defaultConfig } from "@overview/core";
-import { mergeCliArgs, parseCliArgs } from "../../config/index";
+import { mergeCliArgs, parseCliArgs, resolveScanRoot } from "../../config/index";
 
 // ── parseCliArgs ───────────────────────────────────────────────────────────
 
@@ -64,17 +64,10 @@ describe("mergeCliArgs", () => {
 		expect(result).toEqual(config);
 	});
 
-	test("dir overrides scan_dirs", () => {
+	test("dir is ignored by mergeCliArgs (handled by resolveScanRoot)", () => {
 		const config = defaultConfig();
 		const result = mergeCliArgs(config, { dir: "/tmp" });
-		expect(result.scan_dirs).toEqual(["/tmp"]);
-	});
-
-	test("dir with tilde is expanded", () => {
-		const config = defaultConfig();
-		const result = mergeCliArgs(config, { dir: "~/dev" });
-		expect(result.scan_dirs[0]).not.toContain("~");
-		expect(result.scan_dirs[0]!.endsWith("/dev")).toBe(true);
+		expect(result).toEqual(config);
 	});
 
 	test("depth overrides depth", () => {
@@ -91,8 +84,7 @@ describe("mergeCliArgs", () => {
 
 	test("multiple args override multiple fields", () => {
 		const config = defaultConfig();
-		const result = mergeCliArgs(config, { dir: "/projects", depth: 10, sort: "last-commit", filter: "dirty" });
-		expect(result.scan_dirs).toEqual(["/projects"]);
+		const result = mergeCliArgs(config, { depth: 10, sort: "last-commit", filter: "dirty" });
 		expect(result.depth).toBe(10);
 		expect(result.sort).toBe("last-commit");
 		expect(result.filter).toBe("dirty");
@@ -100,10 +92,30 @@ describe("mergeCliArgs", () => {
 
 	test("original config is not mutated", () => {
 		const config = defaultConfig();
-		const original_dirs = [...config.scan_dirs];
 		const original_depth = config.depth;
-		mergeCliArgs(config, { dir: "/tmp", depth: 99 });
-		expect(config.scan_dirs).toEqual(original_dirs);
+		mergeCliArgs(config, { depth: 99 });
 		expect(config.depth).toBe(original_depth);
+	});
+});
+
+// ── resolveScanRoot ────────────────────────────────────────────────────────
+
+describe("resolveScanRoot", () => {
+	test("defaults to the current working directory", () => {
+		expect(resolveScanRoot({})).toBe(process.cwd());
+	});
+
+	test("--dir overrides cwd with an absolute path", () => {
+		expect(resolveScanRoot({ dir: "/tmp" })).toBe("/tmp");
+	});
+
+	test("--dir expands a leading tilde", () => {
+		const result = resolveScanRoot({ dir: "~/dev" });
+		expect(result).not.toContain("~");
+		expect(result.endsWith("/dev")).toBe(true);
+	});
+
+	test("--dir resolves a relative path against cwd", () => {
+		expect(resolveScanRoot({ dir: "." })).toBe(process.cwd());
 	});
 });

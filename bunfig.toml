@@ -5,3 +5,4 @@ jsxImportSource = "solid-js"
 jsx = "preserve"
 
 [test]
+preload = ["@opentui/solid/preload"]

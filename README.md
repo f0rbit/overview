@@ -73,7 +73,7 @@ bun add -g @f0rbit/overview
 overview
 ```
 
-CLI flags override config values:
+`overview` scans the current working directory. Pass `--dir` to point it elsewhere, and use flags to override config values:
 
 ```sh
 overview --dir ~/workplace --depth 2 --sort status --filter dirty
@@ -93,11 +93,10 @@ bun run build     # compile standalone binary
 
 ### Configuration
 
-Config lives at `~/.config/overview/config.json`. A default is created on first run. Key options:
+Config lives at `~/.config/overview/config.json`. A default is created on first run. `overview` scans the **current working directory** by default (`cd` into wherever you want a view). Key options:
 
 ```json
 {
-  "scan_dirs": ["~/dev"],
   "depth": 3,
   "refresh_interval": 30,
   "sort": "name",
