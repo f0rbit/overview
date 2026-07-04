@@ -1,6 +1,7 @@
 import { useKeyboard } from "@opentui/solid";
 import type { RepoNode } from "@overview/core";
 import { For, createEffect, createMemo, createSignal } from "solid-js";
+import { computeDisplayNames } from "../lib/prefix-fold";
 import { theme } from "../theme";
 import { StatusBadge, badgeWidth } from "./status-badge";
 
@@ -50,6 +51,7 @@ export function RepoList(props: RepoListProps) {
 	const [selectedIndex, setSelectedIndex] = createSignal(0);
 
 	const visible = createMemo(() => flattenTree(props.repos));
+	const displayNames = createMemo(() => computeDisplayNames(props.repos));
 
 	const clampIndex = (idx: number) => Math.max(0, Math.min(idx, visible().length - 1));
 
@@ -116,7 +118,8 @@ export function RepoList(props: RepoListProps) {
 					const indent = "  ".repeat(entry.depth);
 					const conn = connector(entry.is_last);
 					const prefix = icon(entry.node);
-					const rawLabel = `${indent}${conn} ${prefix}${entry.node.name}`;
+					const name = displayNames().get(entry.node.path) ?? entry.node.name;
+					const rawLabel = `${indent}${conn} ${prefix}${name}`;
 					// Reserve room for the status badge (+1 gap); truncate the rest with an ellipsis
 					// so an over-wide name never collapses the text box to zero and renders nothing.
 					const label = () => truncate(rawLabel, props.width - badgeWidth(entry.node.status) - 1);
