@@ -1,0 +1,11 @@
+{
+	"gate": ["bun", "run", "gate"],
+	"required": ["signoff"],
+	"exceptions": [
+		{
+			"rule": "cache",
+			"where": "publish.yml#publish",
+			"reason": "Publishes to npm, so it installs without a cache that another run could have written"
+		}
+	]
+}

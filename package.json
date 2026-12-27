@@ -12,7 +12,8 @@
 		"typecheck": "bun run --filter '*' typecheck",
 		"lint": "biome check .",
 		"test": "bun run --filter '*' test",
-		"build": "bun build packages/render/src/overview.tsx --compile --outfile overview",
+		"gate": "bun install --frozen-lockfile && bun run typecheck && CI=true bun run test && bun run build && bun run build:bundle",
+		"build": "bun scripts/build-binary.ts",
 		"build:bundle": "rm -rf dist && bun scripts/build-bundle.ts"
 	},
 	"repository": {

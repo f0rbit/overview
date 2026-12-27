@@ -44,8 +44,14 @@ packages/
 ### Entry Points
 
 - **Dev:** `bun run packages/render/src/overview.tsx`
-- **Build:** `bun run build` (from repo root) → produces `./overview` binary
+- **Build:** `bun run build` (from repo root) → produces `./overview` binary via `scripts/build-binary.ts` (the `bun build --compile` CLI skips the Solid JSX plugin, so don't use it)
 - **Tests:** `bun test` from `packages/render/`
+
+### Gate and shipping
+
+- `bun run gate` = frozen install → typecheck → both packages' tests (`CI=true`) → build (binary and npm bundle).
+- No GitHub job runs on PRs or pushes to `main`. `main` requires a PR and the `signoff` check. Flow: push → `ci signoff` (runs the gate on the Mac and posts the status; sign off again after every push) → `ship <pr#>`. Policy is `.github/ci.json`.
+- A GitHub release triggers `.github/workflows/publish.yml` (npm), which tests and builds again.
 
 ### Config Files
 

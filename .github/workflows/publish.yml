@@ -7,6 +7,7 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -15,13 +16,14 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
+      # No dependency cache here: a cache written elsewhere must not feed a published package.
       - run: bun install
 
       - name: Test (core)
@@ -41,6 +43,7 @@ jobs:
       - name: Set version from release tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          # shellcheck disable=SC2016  # the single-quoted script expands in the inner shell
           bun run --filter '*' exec -- sh -c 'tmp=$(mktemp) && jq --arg v "'"$VERSION"'" ".version = \$v" package.json > "$tmp" && mv "$tmp" package.json' || true
           tmp=$(mktemp) && jq --arg v "$VERSION" '.version = $v' package.json > "$tmp" && mv "$tmp" package.json
 
